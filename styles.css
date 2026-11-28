@@ -2292,3 +2292,7 @@ body {
 #intro-ov, #splash {
   height: var(--vis-h, 100svh);
 }
+
+/* ===== v74 hotfix: --vis-h is already the smallest visible bottom (minus Safari
+   toolbar clearance on iOS). setShell()'s --vv-nudge would double-count it. ===== */
+:root { --vv-nudge: 0px !important; --vv-bottom-gap: 0px !important; }

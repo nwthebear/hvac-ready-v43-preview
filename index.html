@@ -34,11 +34,14 @@
     visualViewport.addEventListener("scroll", setShell);
   }
 })();
-/* v73: --vis-h is the visible bottom (just above Safari's toolbar, or the
-   PWA window). Does not rewrite setShell(). On iOS 26 Compact, innerHeight
-   already ends above the floating toolbar, while visualViewport.height and
-   100dvh can be pathologically short (dead band under the tab bar). */
+/* v74 hotfix: --vis-h is the visible bottom of the page. Does not rewrite setShell().
+   v73 trusted innerHeight on iOS 26 and the tab bar ended up under Safari's floating
+   toolbar on a real iPhone. Now: take the SMALLEST credible visible bottom
+   (innerHeight, clientHeight, visualViewport bottom, svh, dvh), and in iOS Safari
+   (not standalone) keep at least TB_CLEAR px between the shell bottom and the large
+   viewport bottom, where the floating toolbar lives. A small gap beats hidden tabs. */
 (function(){
+  var TB_CLEAR=100;
   function probe(unit){
     try{
       var el=document.createElement("div");
@@ -56,48 +59,45 @@
         (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
     }catch(e){ return false; }
   }
+  function iosSafari(){
+    try{
+      var ua=navigator.userAgent||"";
+      var ios=/iP(hone|od|ad)/.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints||0)>1);
+      return ios && !standalone();
+    }catch(e){ return false; }
+  }
   function setVisH(){
     try{
       var r=document.documentElement;
       var inner=window.innerHeight||0;
       var client=r.clientHeight||0;
-      var outer=window.outerHeight||0;
-      var screenH=(window.screen && (screen.height||screen.availHeight))||0;
       var vv=window.visualViewport;
       var vvH=vv && vv.height ? vv.height : 0;
       var vvTop=vv ? (vv.offsetTop||0) : 0;
       var vvBottom=vvH ? (vvTop+vvH) : 0;
       var lvh=probe("lvh"), svh=probe("svh"), dvh=probe("dvh");
-      var large=Math.max(lvh, screenH, outer, inner, client, 0);
-      var visInner=Math.max(inner, client, 0);
       var h=0;
       if(standalone()){
-        h=Math.max(visInner, vvBottom, svh, dvh, 0);
+        h=Math.max(inner, client, vvBottom, svh, dvh, 0);
       }else{
-        var kb=(vvBottom && visInner) ? Math.max(0, visInner-vvBottom) : 0;
-        if(kb>120 && vvTop>8){
-          h=vvBottom;
-        }else{
-          var innerInset=large && visInner ? (large-visInner) : 0;
-          if(innerInset>=80 && innerInset<=240){
-            /* innerHeight is already the area above the toolbar (iOS 26 Compact).
-               Never cap the shell to a shorter visualViewport / 100dvh. */
-            h=Math.max(visInner, svh||0);
-            if(vvBottom>h && (large-vvBottom)<240) h=vvBottom;
-          }else if(vvBottom && visInner && (visInner-vvBottom)>20 && (visInner-vvBottom)<180){
-            /* Older iOS: innerHeight is the large viewport; vv ends above the toolbar. */
-            h=vvBottom;
-          }else{
-            h=Math.max(visInner, vvBottom, svh||0, 0);
-          }
+        var c=[inner, client, vvBottom, svh, dvh].filter(function(x){ return x>=240; });
+        h=c.length ? Math.min.apply(null, c) : Math.max(inner, client, 0);
+        if(iosSafari()){
+          var large=Math.max(lvh, inner, client, vvBottom);
+          var kb=(vvBottom && inner) ? Math.max(0, inner-vvBottom) : 0;
+          /* keyboard open: follow the visual viewport, no toolbar math */
+          if(!(kb>120 && vvTop>8) && large && (large-h)<TB_CLEAR) h=large-TB_CLEAR;
+          r.classList.add("ios-safari");
         }
       }
       if(h) r.style.setProperty("--vis-h", Math.round(h)+"px");
     }catch(e){}
   }
+  window.__setVisH=setVisH;
   setVisH();
   window.addEventListener("resize", setVisH);
-  window.addEventListener("orientationchange", function(){ setTimeout(setVisH, 60); });
+  window.addEventListener("orientationchange", function(){ setTimeout(setVisH, 60); setTimeout(setVisH, 400); });
+  window.addEventListener("pageshow", setVisH);
   if(window.visualViewport){
     visualViewport.addEventListener("resize", setVisH);
     visualViewport.addEventListener("scroll", setVisH);
