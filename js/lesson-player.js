@@ -32,6 +32,13 @@
     </button>`;
   }
 
+  /* v74: structured service-call walkthrough card (complaint → checks → readings → cause → fix → why). */
+  A.caseCard = (c, es) => {
+    if (!c) return "";
+    const rows = [["complaint", es ? "Queja" : "Complaint"], ["check", es ? "Qué revisas" : "What you check"], ["readings", es ? "Lecturas" : "Readings"], ["cause", es ? "Causa" : "Cause"], ["fix", es ? "Arreglo" : "Fix"], ["why", es ? "Por qué" : "Why it happened"]];
+    return `<div class="case-card"><span class="lbl">${es ? "Llamada de servicio" : "Service call walkthrough"}${c.title ? " · " + esc(tx(c.title)) : ""}</span><dl>${rows.filter(([k]) => c[k]).map(([k, l]) => `<div class="cc-row cc-${k}"><dt>${l}</dt><dd>${esc(tx(c[k]))}</dd></div>`).join("")}</dl></div>`;
+  };
+
   /* Stable per-question answer order so the right answer isn't always first. */
   function order(id, qi, n) {
     let h = 2166136261; const s = id + ":" + qi;
@@ -59,9 +66,12 @@
       body += `<h2>${esc(tx(s.title))}</h2>`;
       (s.body || []).forEach(p => { body += `<p>${esc(tx(p))}</p>`; });
       if (s.visual && window.TeachViz) body += TeachViz.svg(s.visual, es);
+      if (s.photo) body += `<figure class="teach-photo" data-zoom="1"><img src="${esc(s.photo.src)}" alt="${esc(tx(s.photo.alt))}" loading="lazy"><figcaption>${esc(tx(s.photo.caption || ""))}<span class="credit">${esc(s.photo.credit || "")}</span></figcaption></figure>`;
       if (s.video) body += ytButton(s.video, es);
       if (s.analogy) body += `<div class="teach-note"><span class="lbl">${es ? "Piénsalo así" : "Think of it like this"}</span><p>${esc(tx(s.analogy))}</p></div>`;
       if (s.call) body += `<div class="teach-note"><span class="lbl">${es ? "En una llamada de servicio" : "On a service call"}</span><p>${esc(tx(s.call))}</p></div>`;
+      if (s.case) body += A.caseCard ? A.caseCard(s.case, es) : "";
+      if (s.tip) body += `<div class="teach-note tip"><span class="lbl">${es ? "Consejo de campo" : "Field tip"}</span><p>${esc(tx(s.tip))}</p></div>`;
     } else if (i === recapI) {
       body += `<h2>${es ? "Lo que ahora sabes" : "What you now know"}</h2>`;
       body += `<ul class="teach-recap">${(teach.recap || []).map(x => `<li>${esc(tx(x))}</li>`).join("")}</ul>`;
@@ -191,7 +201,7 @@
         const why = box.querySelector(".teach-why");
         if (why) {
           why.hidden = false;
-          why.innerHTML = `<b>${ok ? (A.S.lang === "es" ? "Así es." : "That's it.") : (A.S.lang === "es" ? "No exactamente." : "Not quite.")}</b> ${esc(tx(q.why || ""))}`;
+          why.innerHTML = `<b>${ok ? (A.S.lang === "es" ? "Así es." : "That's it.") : (A.S.lang === "es" ? "No exactamente." : "Not quite.")}</b> ${esc(tx(q.why || ""))}${!ok && q.wrong && q.wrong[ai] ? `<span class="teach-tip"><b>${A.S.lang === "es" ? "Por qué esa no" : "Why that one's wrong"}:</b> ${esc(tx(q.wrong[ai]))}</span>` : ""}${q.tip ? `<span class="teach-tip"><b>${A.S.lang === "es" ? "Consejo de campo" : "Field tip"}:</b> ${esc(tx(q.tip))}</span>` : ""}`;
         }
         try { Sound.sfx(ok ? "click" : "click"); } catch (e) {}
         maybeFinish();

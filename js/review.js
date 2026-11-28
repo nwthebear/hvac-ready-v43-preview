@@ -11,6 +11,7 @@
     const add = (q, src) => { if (q && q.q && q.a) index[qid(q)] = { q, src }; };
     Object.entries(window.LESSONS || {}).forEach(([id, l]) => (l.check || []).forEach(q => add(q, tx(l.title))));
     (window.SKILLS || []).forEach(s => (s.check || []).forEach(q => add(q, tx(s.title))));
+    (window.RTU_QUIZ || []).forEach(q => add(q, "Rooftop Units"));
     Object.entries(window.EPA_QUESTIONS || {}).forEach(([k, arr]) => arr.forEach(q => add(q, "EPA 608 " + tx((EPA_SECTIONS.find(x => x.id === k) || {}).title))));
     return index; };
   A.reviewMark = (q, ok) => {
