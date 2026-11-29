@@ -75,3 +75,11 @@ v51 keeps that recording through the slam and its decay, and removes the music:
 - Two-pass ffmpeg `loudnorm` I=−14, TP=−1.0. Measured on the shipped mix: **−14.0 LUFS integrated, true peak −1.0 dBTP**. No clipping. No new synthesized sine.
 
 The low building suspenseful note therefore comes from **B's recorded v38 trailer mix itself** (the pre-slam portion of `/tmp/v38frames/v38-audio.wav` / v38 `video/intro.mp4`), not from a Mixkit riser and not from a new synth. Mix script: `/workspace/report/intro-v51/mix_sfx.py`.
+
+## v76 intro
+
+`splash-intro.mp3` / `.m4a` are the same recorded v51 master (`/workspace/report/intro-v51/sfx/mix-loudnorm.wav`, from B's v38 trailer mix), trimmed to start 1.00 s in so the slam lands at 1.20 s, cut to 4.40 s with a 0.06 s fade-in and the original fade-out moved to 3.70–4.15 s. Nothing new was synthesized. The intro sparks in `video/intro.mp4` (behind the plate) and `video/intro-fx.mp4` (in front of it) are rendered for HVAC Ready by a physics simulation: slam-edge jets, rivet bursts, breakups, floor bounces and embers. No stock footage was used.
+
+## v76 letters
+
+Same timing, sparks and recorded stem as the v76 lab proof. The HVAC READY letters now heat to a molten yellow at the 1.20 s slam and stay that way through the end frame. `img/intro-emblem.webp` is that molten-yellow resting art (also the static fallback), and `img/intro-emblem-hot.webp` is a briefly brighter slam flash. The cherry-red cooling layer is no longer used.

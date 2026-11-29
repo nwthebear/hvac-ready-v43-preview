@@ -11,10 +11,10 @@
   const LOGO = {
     start: { cx: 363.5, cy: 757.5, s: 0.88 },
     rest:  { cx: 363.0, cy: 703.0, s: 0.80 },
-    tA: 1.70, tI: 2.20,
+    tA: 0.70, tI: 1.20,
     zeta: 0.38, omega: 11.4,
     vSpr: { cx: -2.19934009, cy: -239.72806959, s: -0.35189441 },
-    letterOn: [2.1333333333333333, 2.2]
+    letterOn: [1.1333333333333333, 1.2]
   };
   function logoEaseIn(u) { u = Math.min(1, Math.max(0, u)); return u * u * u * u; }
   function logoSpring(t, v0) {
@@ -55,24 +55,35 @@
     return { cx: R.cx + logoSpring(dt, LOGO.vSpr.cx), cy: R.cy + logoSpring(dt, LOGO.vSpr.cy), s: R.s + logoSpring(dt, LOGO.vSpr.s) };
   }
 
-  /* Letter heat stages from the original letter-stages asset, timed to the slam. */
-  /* Timed to v57: cream-hot at 2.5, full brass at 3.0, final contrast by 5.0. */
-  const HEAT = { appear: 2.133, hotEnd: 2.55, coolEnd: 2.85, brassPeak: 3.00, brassEnd: 3.90, typeEnd: 5.00 };
+  /* v76b: letters heat to a molten yellow at the slam and stay that way.
+     img/intro-emblem.webp is the resting molten-yellow art (also the static
+     fallback). intro-emblem-hot.webp is a briefly brighter slam flash.
+     After the flash settles, a slow shimmer of the hot layer keeps the
+     metal looking alive. There is no cherry-red or steel-gray stage. */
+  const HEAT = { on: 1.18, onEnd: 1.215, settle: 0.28, shimmer: 1.8 };
   function letterHeat(t) {
-    const H = HEAT, o = { hot: 0, cooling: 0, brass: 0, type: 0 };
-    if (t <= H.appear) return o;
-    if (t < H.hotEnd) { o.hot = (t - H.appear) / (H.hotEnd - H.appear); return o; }
-    if (t < H.coolEnd) { const u = (t - H.hotEnd) / (H.coolEnd - H.hotEnd); o.hot = 1 - u; o.cooling = u; return o; }
-    if (t < H.brassPeak) { const u = (t - H.coolEnd) / (H.brassPeak - H.coolEnd); o.cooling = 1 - u; o.brass = u; return o; }
-    if (t < H.brassEnd) { o.brass = 1; return o; }
-    if (t < H.typeEnd) { const u = (t - H.brassEnd) / (H.typeEnd - H.brassEnd); o.brass = 1 - u; o.type = u; return o; }
-    o.type = 1; return o;
+    const H = HEAT, o = { hot: 0, type: 0 };
+    if (t <= H.on) return o;
+    const u = Math.min(1, (t - H.on) / (H.onEnd - H.on));
+    o.type = u;
+    o.hot = u;
+    if (t > H.onEnd) {
+      const settle = Math.min(1, (t - H.onEnd) / H.settle);
+      const pulse = 0.12 + 0.09 * Math.sin((t - H.on) * Math.PI * 2 / H.shimmer);
+      o.type = 1;
+      o.hot = (1 - settle) + settle * pulse;
+    }
+    return o;
   }
-  function logoFlash(t) {
-    /* Short punch at the slam — gone by ~2.28 so 2.25 is not milky. */
-    if (t < 2.16 || t > 2.32) return 0;
-    if (t <= 2.20) return 0.55 * (t - 2.16) / 0.04;
-    return 0.55 * Math.exp(-(t - 2.20) / 0.035);
+  /* Light on the steel: impact flicker plus the glow of the spark burst,
+     sampled at 60 fps from the same simulation that rendered the sparks
+     (build/sim.py light.json). Multiplies brightness only, never a veil. */
+  const PLATE_LIGHT = [1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.185,1.209,1.22,1.149,1.22,1.134,1.099,1.048,1.11,1.076,1.064,1.058,1.042,1.028,1.023,1.02,1.026,1.012,1.013,1.012,1.011,1.011,1.007,1.005,1.006,1.007,1.006,1.005,1.004,1.004,1.003,1.003,1.003,1.003,1.003,1.003,1.003,1.003,1.003,1.002,1.002,1.002,1.002,1.002,1.001,1.001,1.001,1.001,1.001,1.001,1.001,1.001,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0];
+  function plateLight(t) {
+    const f = t * 60, i = Math.floor(f);
+    if (i < 0 || i >= PLATE_LIGHT.length - 1) return 1;
+    const u = f - i;
+    return PLATE_LIGHT[i] * (1 - u) + PLATE_LIGHT[i + 1] * u;
   }
 
   function markStandalone() {
@@ -146,7 +157,7 @@
     box.style.width = a.w + "px";
     box.style.height = a.h + "px";
     const [x0, y0, x1, y1] = LOGO_CROP;
-    const layerIds = ["intro-logo-blank", "intro-logo-hot", "intro-logo-cooling", "intro-logo-brass", "intro-logo-type"];
+    const layerIds = ["intro-logo-blank", "intro-logo-hot", "intro-logo-type"];
     layerIds.forEach(id => {
       const img = document.getElementById(id);
       if (!img) return;
@@ -164,18 +175,16 @@
     box.style.transformOrigin = (LOGO.rest.cx / ART_W * 100) + "% " + (LOGO.rest.cy / ART_H * 100) + "%";
     box.style.transform = "translate3d(" + tx + "px," + ty + "px,0) scale(" + k + ")";
     const blur = Math.min(2.2, p.speed * 0.012);
-    const lift = logoFlash(time);
+    const lit = plateLight(time);
     const filters = [
       "drop-shadow(" + (-12 * a.scale) + "px " + (22 * a.scale) + "px " + (11 * a.scale) + "px rgba(0,0,0,.48))"
     ];
     if (blur > 0.18) filters.push("blur(" + blur + "px)");
-    if (lift > 0.02) filters.push("brightness(" + (1 + 0.55 * lift) + ")", "sepia(" + (0.22 * lift) + ")");
+    if (lit > 1.004) filters.push("brightness(" + lit.toFixed(3) + ")");
     box.style.filter = filters.join(" ");
     const heat = letterHeat(time);
     const setOp = (id, v) => { const el = document.getElementById(id); if (el) el.style.opacity = String(v); };
     setOp("intro-logo-hot", heat.hot);
-    setOp("intro-logo-cooling", heat.cooling);
-    setOp("intro-logo-brass", heat.brass);
     setOp("intro-logo-type", heat.type);
   }
   function logoTick(now) {
@@ -183,7 +192,7 @@
     const t0 = logoTick.t0;
     const t = t0 == null ? 0 : Math.max(0, (now - t0) / 1000);
     placeLogo(t);
-    if (t0 != null && t < 9) logoTick.raf = requestAnimationFrame(logoTick);
+    if (t0 != null && t < 6) logoTick.raf = requestAnimationFrame(logoTick);
   }
   function frameIntro() {
     applyVisibleFrame(document.getElementById("intro-ov"));
@@ -260,7 +269,7 @@
     play.started = true;
     const vid = document.getElementById("intro-vid");
     hideGate(); /* hide immediately — do not wait on play() */
-    armFailsafe(12000); /* hard cap: drop intro layers even if video/emblem never end */
+    armFailsafe(7000); /* hard cap: drop intro layers even if video/emblem never end */
     logoTick.t0 = performance.now();
     cancelAnimationFrame(logoTick.raf);
     logoTick.raf = requestAnimationFrame(logoTick);
@@ -299,8 +308,6 @@
       <div id="intro-logo" aria-hidden="true">
         <img id="intro-logo-blank" src="img/intro-emblem-blank.webp" alt="" draggable="false">
         <img id="intro-logo-hot" src="img/intro-emblem-hot.webp" alt="" draggable="false">
-        <img id="intro-logo-cooling" src="img/intro-emblem-cooling.webp" alt="" draggable="false">
-        <img id="intro-logo-brass" src="img/intro-emblem-brass.webp" alt="" draggable="false">
         <img id="intro-logo-type" src="img/intro-emblem.webp" alt="" draggable="false">
       </div>
       <video id="intro-fx" playsinline webkit-playsinline preload="auto" src="video/intro-fx.mp4" muted></video>
@@ -313,7 +320,7 @@
     hookFrame();
     const paint = () => { frameIntro(); requestAnimationFrame(placeStartBtn); };
     requestAnimationFrame(() => { paint(); requestAnimationFrame(paint); });
-    ["intro-logo-blank", "intro-logo-hot", "intro-logo-cooling", "intro-logo-brass", "intro-logo-type"].forEach(id => {
+    ["intro-logo-blank", "intro-logo-hot", "intro-logo-type"].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.addEventListener("load", paint, { once: true });
     });
